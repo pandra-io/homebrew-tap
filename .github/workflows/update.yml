@@ -1,6 +1,6 @@
 name: Update
 
-# Points Formula/pandra.rb at a published release of pandra-io/pandra. A maintainer runs it after
+# Points Casks/pandra.rb at a published release of pandra-io/pandra. A maintainer runs it after
 # each release: gh workflow run update.yml --repo pandra-io/homebrew-tap -f version=X.Y.Z
 on:
   workflow_dispatch:
@@ -17,10 +17,10 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  formula:
+  cask:
     runs-on: ubuntu-26.04
     permissions:
-      contents: write  # commit the formula
+      contents: write  # commit the cask
     env:
       VERSION: ${{ inputs.version }}
       GH_TOKEN: ${{ github.token }}
@@ -38,64 +38,74 @@ jobs:
             gh attestation verify "$archive" --repo pandra-io/pandra \
               --signer-workflow pandra-io/pandra/.github/workflows/release.yml --source-ref "refs/tags/v$VERSION"
           done
-      - name: Write the formula
+      - name: Write the cask
         run: |
           sum() { awk -v name="pandra-$1.tar.gz" '$2 == name { print $1 }' release/sha256.sum; }
           base="https://github.com/pandra-io/pandra/releases/download/v$VERSION"
           cat > pandra.rb <<EOF
           # Written by .github/workflows/update.yml; do not edit by hand.
-          class Pandra < Formula
-            desc "Declarative, portable, and reproducible AI agents"
-            homepage "https://pandra.io"
+          cask "pandra" do
             version "$VERSION"
-            license "Apache-2.0"
-
-            livecheck do
-              url :stable
-              strategy :github_latest
-            end
 
             on_macos do
               on_arm do
-                url "$base/pandra-aarch64-apple-darwin.tar.gz"
                 sha256 "$(sum aarch64-apple-darwin)"
+                url "$base/pandra-aarch64-apple-darwin.tar.gz"
+
+                binary "pandra-aarch64-apple-darwin/pandra"
               end
               on_intel do
-                url "$base/pandra-x86_64-apple-darwin.tar.gz"
                 sha256 "$(sum x86_64-apple-darwin)"
+                url "$base/pandra-x86_64-apple-darwin.tar.gz"
+
+                binary "pandra-x86_64-apple-darwin/pandra"
               end
             end
-
             on_linux do
               on_arm do
-                url "$base/pandra-aarch64-unknown-linux-musl.tar.gz"
                 sha256 "$(sum aarch64-unknown-linux-musl)"
+                url "$base/pandra-aarch64-unknown-linux-musl.tar.gz"
+
+                binary "pandra-aarch64-unknown-linux-musl/pandra"
               end
               on_intel do
-                url "$base/pandra-x86_64-unknown-linux-musl.tar.gz"
                 sha256 "$(sum x86_64-unknown-linux-musl)"
+                url "$base/pandra-x86_64-unknown-linux-musl.tar.gz"
+
+                binary "pandra-x86_64-unknown-linux-musl/pandra"
               end
             end
 
-            def install
-              bin.install "pandra"
+            name "Pandra"
+            desc "Declarative, portable, and reproducible AI agents"
+            homepage "https://pandra.io/"
+
+            livecheck do
+              url :url
+              strategy :github_latest
             end
 
-            test do
-              assert_match "pandra #{version} ", shell_output("#{bin}/pandra version")
+            # The macOS binary is signed ad hoc, not notarized, so Gatekeeper would refuse it while it
+            # carries the quarantine attribute the download gave it.
+            postflight_steps do
+              on_macos do
+                run "/usr/bin/xattr", args: ["-dr", "com.apple.quarantine", "{{staged_path}}"]
+              end
             end
           end
           EOF
           ruby -c pandra.rb
       # The contents API commits as GitHub Actions, and GitHub signs the commit.
-      - name: Commit the formula
+      - name: Commit the cask
         run: |
-          current="$(gh api "repos/$GITHUB_REPOSITORY/contents/Formula/pandra.rb?ref=main")"
-          if [ "$(printf '%s' "$current" | jq -r .content | base64 -d)" = "$(cat pandra.rb)" ]; then
-            echo "Formula/pandra.rb already points at $VERSION"
-            exit 0
+          file=Casks/pandra.rb
+          if current="$(gh api "repos/$GITHUB_REPOSITORY/contents/$file?ref=main" 2>/dev/null)"; then
+            if [ "$(printf '%s' "$current" | jq -r .content | base64 -d)" = "$(cat pandra.rb)" ]; then
+              echo "$file already points at $VERSION"
+              exit 0
+            fi
+            set -- -f sha="$(printf '%s' "$current" | jq -r .sha)"
           fi
-          gh api -X PUT "repos/$GITHUB_REPOSITORY/contents/Formula/pandra.rb" \
+          gh api -X PUT "repos/$GITHUB_REPOSITORY/contents/$file" "$@" \
             -f message="pandra $VERSION" -f branch=main \
-            -f sha="$(printf '%s' "$current" | jq -r .sha)" \
             -f content="$(base64 -w0 pandra.rb)" --jq .commit.html_url
