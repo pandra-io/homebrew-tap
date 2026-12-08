@@ -9,17 +9,8 @@ brew install pandra-io/tap/pandra
 To upgrade:
 
 ```sh
-brew upgrade --cask pandra
+brew upgrade pandra
 ```
-
-If you installed Pandra from this tap while it was a formula, switch to the cask once:
-
-```sh
-brew unlink pandra
-brew install --cask pandra-io/tap/pandra && brew uninstall --formula --force pandra
-```
-
-If the cask fails to install, `brew link pandra` puts the formula back.
 
 The cask installs the binaries that [pandra-io/pandra](https://github.com/pandra-io/pandra) releases. On macOS the cask removes the quarantine attribute from the binary after the download, since the binary is not notarized. Other ways to install Pandra are in its [installation guide](https://pandra.io/installation).
 
