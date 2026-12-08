@@ -1,0 +1,101 @@
+name: Update
+
+# Points Formula/pandra.rb at a published release of pandra-io/pandra. A maintainer runs it after
+# each release: gh workflow run update.yml --repo pandra-io/homebrew-tap -f version=X.Y.Z
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: The released version, such as 0.1.0
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: update
+  cancel-in-progress: false
+
+jobs:
+  formula:
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: write  # commit the formula
+    env:
+      VERSION: ${{ inputs.version }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      # Only archives that release.yml built and attested in a run of the release's tag.
+      - name: Download and check the archives
+        run: |
+          printf '%s' "$VERSION" | grep -Eqx '[0-9]+\.[0-9]+\.[0-9]+' || { echo "not a version: $VERSION" >&2; exit 1; }
+          gh release download "v$VERSION" --repo pandra-io/pandra --dir release \
+            --pattern 'pandra-*.tar.gz' --pattern 'sha256.sum'
+          cd release
+          for triple in aarch64-apple-darwin x86_64-apple-darwin aarch64-unknown-linux-musl x86_64-unknown-linux-musl; do
+            archive="pandra-$triple.tar.gz"
+            grep -Fqx "$(sha256sum "$archive")" sha256.sum || { echo "$archive does not match sha256.sum" >&2; exit 1; }
+            gh attestation verify "$archive" --repo pandra-io/pandra \
+              --signer-workflow pandra-io/pandra/.github/workflows/release.yml --source-ref "refs/tags/v$VERSION"
+          done
+      - name: Write the formula
+        run: |
+          sum() { awk -v name="pandra-$1.tar.gz" '$2 == name { print $1 }' release/sha256.sum; }
+          base="https://github.com/pandra-io/pandra/releases/download/v$VERSION"
+          cat > pandra.rb <<EOF
+          # Written by .github/workflows/update.yml; do not edit by hand.
+          class Pandra < Formula
+            desc "Declarative, portable, and reproducible AI agents"
+            homepage "https://pandra.io"
+            version "$VERSION"
+            license "Apache-2.0"
+
+            livecheck do
+              url :stable
+              strategy :github_latest
+            end
+
+            on_macos do
+              on_arm do
+                url "$base/pandra-aarch64-apple-darwin.tar.gz"
+                sha256 "$(sum aarch64-apple-darwin)"
+              end
+              on_intel do
+                url "$base/pandra-x86_64-apple-darwin.tar.gz"
+                sha256 "$(sum x86_64-apple-darwin)"
+              end
+            end
+
+            on_linux do
+              on_arm do
+                url "$base/pandra-aarch64-unknown-linux-musl.tar.gz"
+                sha256 "$(sum aarch64-unknown-linux-musl)"
+              end
+              on_intel do
+                url "$base/pandra-x86_64-unknown-linux-musl.tar.gz"
+                sha256 "$(sum x86_64-unknown-linux-musl)"
+              end
+            end
+
+            def install
+              bin.install "pandra"
+            end
+
+            test do
+              assert_match "pandra #{version} ", shell_output("#{bin}/pandra version")
+            end
+          end
+          EOF
+          ruby -c pandra.rb
+      # The contents API commits as GitHub Actions, and GitHub signs the commit.
+      - name: Commit the formula
+        run: |
+          current="$(gh api "repos/$GITHUB_REPOSITORY/contents/Formula/pandra.rb?ref=main")"
+          if [ "$(printf '%s' "$current" | jq -r .content | base64 -d)" = "$(cat pandra.rb)" ]; then
+            echo "Formula/pandra.rb already points at $VERSION"
+            exit 0
+          fi
+          gh api -X PUT "repos/$GITHUB_REPOSITORY/contents/Formula/pandra.rb" \
+            -f message="pandra $VERSION" -f branch=main \
+            -f sha="$(printf '%s' "$current" | jq -r .sha)" \
+            -f content="$(base64 -w0 pandra.rb)" --jq .commit.html_url

@@ -1,0 +1,25 @@
+# Homebrew tap for Pandra
+
+[Pandra](https://pandra.io) builds, shares, and runs declarative, portable, and reproducible AI agents. To install it with [Homebrew](https://brew.sh) on macOS or Linux:
+
+```sh
+brew install pandra-io/tap/pandra
+```
+
+To upgrade:
+
+```sh
+brew upgrade pandra
+```
+
+The formula installs the binaries that [pandra-io/pandra](https://github.com/pandra-io/pandra) releases. Other ways to install Pandra are in its [installation guide](https://pandra.io/installation).
+
+## For maintainers
+
+`Formula/pandra.rb` is written by the `Update` workflow, never by hand. After a release of pandra-io/pandra is published, point the formula at it:
+
+```sh
+gh workflow run update.yml --repo pandra-io/homebrew-tap -f version=X.Y.Z
+```
+
+The workflow downloads the release's archives, checks each against the release's `sha256.sum` and its build provenance attestation from pandra-io/pandra's `release.yml`, and commits the new formula.
