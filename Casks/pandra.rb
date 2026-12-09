@@ -1,31 +1,31 @@
 # Written by .github/workflows/update.yml; do not edit by hand.
 cask "pandra" do
-  version "0.1.0"
+  version "0.1.1"
 
   on_macos do
     on_arm do
-      sha256 "7cded1cabf96e4c0383eeff68205d77c9f5e9760f2070be97a8ce9595aaff867"
-      url "https://github.com/pandra-io/pandra/releases/download/v0.1.0/pandra-aarch64-apple-darwin.tar.gz"
+      sha256 "f4532eecdace8b76678586897f59545b3fa4c002df94cc7bde3781c593023021"
+      url "https://github.com/pandra-io/pandra/releases/download/v0.1.1/pandra-aarch64-apple-darwin.tar.gz"
 
       binary "pandra-aarch64-apple-darwin/pandra"
     end
     on_intel do
-      sha256 "ab4eeffa78fcbe749646b6b4b12c37ca88b310bb87f8197e3af0333c41ef3469"
-      url "https://github.com/pandra-io/pandra/releases/download/v0.1.0/pandra-x86_64-apple-darwin.tar.gz"
+      sha256 "e7bb1081ec490e978262ee1b6aea1980db34b05be19c06b2ae0eb4180fcc1bec"
+      url "https://github.com/pandra-io/pandra/releases/download/v0.1.1/pandra-x86_64-apple-darwin.tar.gz"
 
       binary "pandra-x86_64-apple-darwin/pandra"
     end
   end
   on_linux do
     on_arm do
-      sha256 "bdd6591e97c7ad0ba074147fe7f00342bd73b95afcd06a0cf1e60d161866cf1f"
-      url "https://github.com/pandra-io/pandra/releases/download/v0.1.0/pandra-aarch64-unknown-linux-musl.tar.gz"
+      sha256 "53eff2c7f926c84dffb56fa958d04926a33e463a9956edc3d3c563d1c396a117"
+      url "https://github.com/pandra-io/pandra/releases/download/v0.1.1/pandra-aarch64-unknown-linux-musl.tar.gz"
 
       binary "pandra-aarch64-unknown-linux-musl/pandra"
     end
     on_intel do
-      sha256 "d747d873436fa84cde1f7201b1969ba3f4ebc2dc7629ec03ae2f4c9634dbe419"
-      url "https://github.com/pandra-io/pandra/releases/download/v0.1.0/pandra-x86_64-unknown-linux-musl.tar.gz"
+      sha256 "383af6b4892ac077214d1731285a2a47dbd4473d1e5916af4e4e04368f29b50f"
+      url "https://github.com/pandra-io/pandra/releases/download/v0.1.1/pandra-x86_64-unknown-linux-musl.tar.gz"
 
       binary "pandra-x86_64-unknown-linux-musl/pandra"
     end
